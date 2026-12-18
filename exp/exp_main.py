@@ -3,6 +3,7 @@ from exp.exp_basic import Exp_Basic
 from models import Informer, Autoformer, Transformer, DLinear, Linear, PatchTST, SparseTSF
 from utils.tools import EarlyStopping, adjust_learning_rate, visual, test_params_flop
 from utils.metrics import metric
+from utils.distdf_fft_ot import cal_wasserstein
 
 import numpy as np
 import torch
@@ -217,10 +218,34 @@ class Exp_Main(Exp_Basic):
 #--------------------------------------------------------------------------------------
 # URSPRÜNGLICHER SPARSETSF-LOSS 
 #--------------------------------------------------------------------------------------                  
-                    loss = criterion(outputs, batch_y) # criterion = MSE
+                    #loss = criterion(outputs, batch_y) # criterion = MSE
 
 #--------------------------------------------------------------------------------------
 # TODO INTEGRATION Der DISTDF-LOSS
+                    # Normaler SparseTSF-Forecasting-Loss aka MSE
+                    loss_rec = criterion(outputs, batch_y)
+
+                    # DistDF: Vergangenheit + vorhergesagte Zukunft
+                    joint_pred = torch.cat((batch_x, outputs), dim=1)
+
+                    # DistDF: Vergangenheit + echte Zukunft
+                    joint_true = torch.cat((batch_x, batch_y), dim=1)
+
+                    # Zusätzlichen DistDF-/Wasserstein-Loss berechnen
+                    loss_auxi = cal_wasserstein(
+                        joint_pred,
+                        joint_true,
+                        distance="wasserstein_empirical_per_dim",
+                        ot_type="upper_bound",
+                        var_weight=0.002,
+                        mean_weight=1.0
+                    )
+
+                    # MSE und DistDF kombinieren
+                    rec_lambda = 0.9
+                    auxi_lambda = 0.1
+
+                    loss = rec_lambda * loss_rec + auxi_lambda * loss_auxi
 #--------------------------------------------------------------------------------------
                     
                     #aktuellen loss dieses Batches speichern
