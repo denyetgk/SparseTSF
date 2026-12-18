@@ -246,6 +246,13 @@ class Exp_Main(Exp_Basic):
                     auxi_lambda = 0.1
 
                     loss = rec_lambda * loss_rec + auxi_lambda * loss_auxi
+                    # einzelne Loss-Werte ausgeben -> ersten Batch jeder Epoche
+                    if i == 0:
+                        print(
+                            f"MSE-Loss: {loss_rec.item():.6f} | "
+                            f"DistDF-Loss: {loss_auxi.item():.6f} | "
+                            f"Gesamt-Loss: {loss.item():.6f}"
+                        )
 #--------------------------------------------------------------------------------------
                     
                     #aktuellen loss dieses Batches speichern
